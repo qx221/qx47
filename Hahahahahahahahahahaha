@@ -1,0 +1,368 @@
+local Kavo = {}
+local tween = game:GetService("TweenService")
+local tweeninfo = TweenInfo.new
+local input = game:GetService("UserInputService")
+local Utility = {}
+local Objects = {}
+
+function Kavo:DraggingEnabled(frame, parent)
+    parent = parent or frame
+    local dragging = false
+    local dragInput, mousePos, framePos
+
+    frame.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            mousePos = inp.Position
+            framePos = parent.Position
+            inp.Changed:Connect(function()
+                if inp.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+            dragInput = inp
+        end
+    end)
+
+    input.InputChanged:Connect(function(inp)
+        if inp == dragInput and dragging then
+            local delta = inp.Position - mousePos
+            parent.Position = UDim2.new(
+                framePos.X.Scale,
+                framePos.X.Offset + delta.X,
+                framePos.Y.Scale,
+                framePos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+function Utility:TweenObject(obj, properties, duration, ...)
+    tween:Create(obj, tweeninfo(duration, ...), properties):Play()
+end
+
+local themes = {
+    SchemeColor = Color3.fromRGB(74, 99, 135),
+    Background = Color3.fromRGB(36, 37, 43),
+    Header = Color3.fromRGB(28, 29, 34),
+    TextColor = Color3.fromRGB(255, 255, 255),
+    ElementColor = Color3.fromRGB(32, 32, 38)
+}
+
+local themeStyles = {
+    DarkTheme = { SchemeColor = Color3.fromRGB(64, 64, 64), Background = Color3.fromRGB(0, 0, 0), Header = Color3.fromRGB(0, 0, 0), TextColor = Color3.fromRGB(255, 255, 255), ElementColor = Color3.fromRGB(20, 20, 20) },
+    LightTheme = { SchemeColor = Color3.fromRGB(150, 150, 150), Background = Color3.fromRGB(255, 255, 255), Header = Color3.fromRGB(200, 200, 200), TextColor = Color3.fromRGB(0, 0, 0), ElementColor = Color3.fromRGB(224, 224, 224) },
+    BloodTheme = { SchemeColor = Color3.fromRGB(227, 27, 27), Background = Color3.fromRGB(10, 10, 10), Header = Color3.fromRGB(5, 5, 5), TextColor = Color3.fromRGB(255, 255, 255), ElementColor = Color3.fromRGB(20, 20, 20) },
+    GrapeTheme = { SchemeColor = Color3.fromRGB(166, 71, 214), Background = Color3.fromRGB(64, 50, 71), Header = Color3.fromRGB(36, 28, 41), TextColor = Color3.fromRGB(255, 255, 255), ElementColor = Color3.fromRGB(74, 58, 84) },
+    Ocean = { SchemeColor = Color3.fromRGB(86, 76, 251), Background = Color3.fromRGB(26, 32, 58), Header = Color3.fromRGB(38, 45, 71), TextColor = Color3.fromRGB(200, 200, 200), ElementColor = Color3.fromRGB(38, 45, 71) },
+    Midnight = { SchemeColor = Color3.fromRGB(26, 189, 158), Background = Color3.fromRGB(44, 62, 82), Header = Color3.fromRGB(57, 81, 105), TextColor = Color3.fromRGB(255, 255, 255), ElementColor = Color3.fromRGB(52, 74, 95) },
+    Sentinel = { SchemeColor = Color3.fromRGB(230, 35, 69), Background = Color3.fromRGB(32, 32, 32), Header = Color3.fromRGB(24, 24, 24), TextColor = Color3.fromRGB(119, 209, 138), ElementColor = Color3.fromRGB(24, 24, 24) },
+    Synapse = { SchemeColor = Color3.fromRGB(46, 48, 43), Background = Color3.fromRGB(13, 15, 12), Header = Color3.fromRGB(36, 38, 35), TextColor = Color3.fromRGB(152, 99, 53), ElementColor = Color3.fromRGB(24, 24, 24) },
+    Serpent = { SchemeColor = Color3.fromRGB(0, 166, 58), Background = Color3.fromRGB(31, 41, 43), Header = Color3.fromRGB(22, 29, 31), TextColor = Color3.fromRGB(255, 255, 255), ElementColor = Color3.fromRGB(22, 29, 31) }
+}
+
+local LibName = "KavoUI_" .. tostring(math.random(1000, 9999))
+local ActiveScreenGui = nil
+
+function Kavo:ToggleUI()
+    if ActiveScreenGui and ActiveScreenGui.Parent then
+        ActiveScreenGui.Enabled = not ActiveScreenGui.Enabled
+    end
+end
+
+function Kavo.CreateLib(kavName, themeList)
+    if type(themeList) == "string" and themeStyles[themeList] then
+        themeList = themeStyles[themeList]
+    elseif type(themeList) ~= "table" then
+        themeList = themes
+    end
+
+    kavName = kavName or "Library"
+
+    for _, v in ipairs(game:GetService("CoreGui"):GetChildren()) do
+        if v:IsA("ScreenGui") and v.Name == kavName then
+            v:Destroy()
+        end
+    end
+
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = LibName
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.Parent = game:GetService("CoreGui")
+    ActiveScreenGui = ScreenGui
+
+    local Main = Instance.new("Frame")
+    Main.Name = "Main"
+    Main.Parent = ScreenGui
+    Main.BackgroundColor3 = themeList.Background
+    Main.ClipsDescendants = true
+    Main.Position = UDim2.new(0.25, 0, 0.2, 0)
+    Main.Size = UDim2.new(0, 525, 0, 318)
+    Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 6)
+
+    local MainHeader = Instance.new("Frame")
+    MainHeader.Name = "MainHeader"
+    MainHeader.Parent = Main
+    MainHeader.BackgroundColor3 = themeList.Header
+    MainHeader.Size = UDim2.new(1, 0, 0, 32)
+    MainHeader.BorderSizePixel = 0
+
+    Kavo:DraggingEnabled(MainHeader, Main)
+
+    local title = Instance.new("TextLabel")
+    title.Parent = MainHeader
+    title.BackgroundTransparency = 1
+    title.Position = UDim2.new(0.02, 0, 0, 0)
+    title.Size = UDim2.new(0.8, 0, 1, 0)
+    title.Font = Enum.Font.GothamBold
+    title.Text = kavName
+    title.TextColor3 = themeList.TextColor
+    title.TextSize = 15
+    title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local close = Instance.new("TextButton")
+    close.Parent = MainHeader
+    close.BackgroundTransparency = 1
+    close.Position = UDim2.new(1, -32, 0, 0)
+    close.Size = UDim2.new(0, 32, 1, 0)
+    close.Font = Enum.Font.GothamBold
+    close.Text = "X"
+    close.TextColor3 = themeList.TextColor
+    close.TextSize = 14
+    close.MouseButton1Click:Connect(function()
+        ScreenGui.Enabled = false
+    end)
+
+    local MainSide = Instance.new("Frame")
+    MainSide.Name = "MainSide"
+    MainSide.Parent = Main
+    MainSide.BackgroundColor3 = themeList.Header
+    MainSide.BorderSizePixel = 0
+    MainSide.Position = UDim2.new(0, 0, 0, 32)
+    MainSide.Size = UDim2.new(0, 150, 1, -32)
+
+    local tabFrames = Instance.new("ScrollingFrame")
+    tabFrames.Name = "tabFrames"
+    tabFrames.Parent = MainSide
+    tabFrames.BackgroundTransparency = 1
+    tabFrames.BorderSizePixel = 0
+    tabFrames.Position = UDim2.new(0, 6, 0, 6)
+    tabFrames.Size = UDim2.new(1, -12, 1, -12)
+    tabFrames.ScrollBarThickness = 3
+    tabFrames.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+    local tabListing = Instance.new("UIListLayout")
+    tabListing.Parent = tabFrames
+    tabListing.SortOrder = Enum.SortOrder.LayoutOrder
+    tabListing.Padding = UDim.new(0, 5)
+    tabListing:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        tabFrames.CanvasSize = UDim2.new(0, 0, 0, tabListing.AbsoluteContentSize.Y + 8)
+    end)
+
+    local Pages = Instance.new("Folder")
+    Pages.Name = "Pages"
+    Pages.Parent = Main
+
+    local pagesContainer = Instance.new("Frame")
+    pagesContainer.Name = "pages"
+    pagesContainer.Parent = Main
+    pagesContainer.BackgroundTransparency = 1
+    pagesContainer.Position = UDim2.new(0, 156, 0, 38)
+    pagesContainer.Size = UDim2.new(1, -162, 1, -44)
+    Pages.Parent = pagesContainer
+
+    local Tabs = {}
+    local firstTab = true
+    local tabButtons = {}
+
+    function Tabs:NewTab(tabName)
+        tabName = tabName or "Tab"
+
+        local tabButton = Instance.new("TextButton")
+        tabButton.Name = tabName .. "TabButton"
+        tabButton.Parent = tabFrames
+        tabButton.Size = UDim2.new(1, 0, 0, 30)
+        tabButton.BackgroundColor3 = themeList.ElementColor
+        tabButton.Text = tabName
+        tabButton.Font = Enum.Font.GothamBold
+        tabButton.TextSize = 13
+        tabButton.TextColor3 = themeList.TextColor
+        tabButton.AutoButtonColor = false
+        tabButton.BorderSizePixel = 0
+        Instance.new("UICorner", tabButton).CornerRadius = UDim.new(0, 5)
+
+        local page = Instance.new("ScrollingFrame")
+        page.Name = tabName .. "Page"
+        page.Parent = Pages
+        page.BackgroundColor3 = themeList.Background
+        page.BorderSizePixel = 0
+        page.Size = UDim2.new(1, 0, 1, 0)
+        page.ScrollBarThickness = 4
+        page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        page.Visible = false
+
+        local pageListing = Instance.new("UIListLayout")
+        pageListing.Parent = page
+        pageListing.SortOrder = Enum.SortOrder.LayoutOrder
+        pageListing.Padding = UDim.new(0, 6)
+        pageListing:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            page.CanvasSize = UDim2.new(0, 0, 0, pageListing.AbsoluteContentSize.Y + 12)
+        end)
+
+        local function selectThisTab()
+            for _, p in ipairs(Pages:GetChildren()) do
+                if p:IsA("ScrollingFrame") then p.Visible = false end
+            end
+            for _, b in ipairs(tabButtons) do
+                b.BackgroundColor3 = themeList.ElementColor
+            end
+            page.Visible = true
+            tabButton.BackgroundColor3 = themeList.SchemeColor
+        end
+
+        table.insert(tabButtons, tabButton)
+        tabButton.MouseButton1Click:Connect(selectThisTab)
+
+        if firstTab then
+            firstTab = false
+            selectThisTab()
+        end
+
+        local Sections = {}
+
+        function Sections:NewSection(secName)
+            secName = secName or "Section"
+
+            local secLabel = Instance.new("TextLabel")
+            secLabel.Parent = page
+            secLabel.Size = UDim2.new(1, -6, 0, 26)
+            secLabel.BackgroundColor3 = themeList.SchemeColor
+            secLabel.Text = "  " .. secName
+            secLabel.Font = Enum.Font.GothamBold
+            secLabel.TextSize = 13
+            secLabel.TextColor3 = themeList.TextColor
+            secLabel.TextXAlignment = Enum.TextXAlignment.Left
+            secLabel.BorderSizePixel = 0
+            Instance.new("UICorner", secLabel).CornerRadius = UDim.new(0, 5)
+
+            local Elements = {}
+
+            function Elements:NewButton(bname, _, callback)
+                local btn = Instance.new("TextButton")
+                btn.Parent = page
+                btn.Size = UDim2.new(1, -6, 0, 32)
+                btn.BackgroundColor3 = themeList.ElementColor
+                btn.Text = bname
+                btn.Font = Enum.Font.Gotham
+                btn.TextSize = 13
+                btn.TextColor3 = themeList.TextColor
+                btn.BorderSizePixel = 0
+                Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+                btn.MouseButton1Click:Connect(function()
+                    if callback then callback() end
+                end)
+            end
+
+            function Elements:NewToggle(tname, _, callback)
+                local state = false
+                local btn = Instance.new("TextButton")
+                btn.Parent = page
+                btn.Size = UDim2.new(1, -6, 0, 32)
+                btn.BackgroundColor3 = themeList.ElementColor
+                btn.Text = tname .. " : OFF"
+                btn.Font = Enum.Font.Gotham
+                btn.TextSize = 13
+                btn.TextColor3 = themeList.TextColor
+                btn.BorderSizePixel = 0
+                Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+
+                local function setState(v)
+                    state = v
+                    btn.Text = tname .. (state and " : ON" or " : OFF")
+                    if callback then callback(state) end
+                end
+
+                btn.MouseButton1Click:Connect(function()
+                    setState(not state)
+                end)
+
+                return { Set = setState }
+            end
+
+            function Elements:NewSlider(sname, _, maxVal, minVal, callback)
+                local holder = Instance.new("Frame")
+                holder.Parent = page
+                holder.Size = UDim2.new(1, -6, 0, 44)
+                holder.BackgroundColor3 = themeList.ElementColor
+                holder.BorderSizePixel = 0
+                Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 5)
+
+                local lbl = Instance.new("TextLabel")
+                lbl.Parent = holder
+                lbl.BackgroundTransparency = 1
+                lbl.Position = UDim2.new(0, 8, 0, 2)
+                lbl.Size = UDim2.new(1, -16, 0, 18)
+                lbl.Font = Enum.Font.Gotham
+                lbl.TextSize = 12
+                lbl.TextXAlignment = Enum.TextXAlignment.Left
+                lbl.TextColor3 = themeList.TextColor
+                lbl.Text = sname .. ": " .. tostring(minVal)
+
+                local track = Instance.new("Frame")
+                track.Parent = holder
+                track.Position = UDim2.new(0, 8, 0, 26)
+                track.Size = UDim2.new(1, -16, 0, 10)
+                track.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+                track.BorderSizePixel = 0
+                Instance.new("UICorner", track).CornerRadius = UDim.new(0, 5)
+
+                local fill = Instance.new("Frame")
+                fill.Parent = track
+                fill.Size = UDim2.new(0, 0, 1, 0)
+                fill.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
+                fill.BorderSizePixel = 0
+                Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 5)
+
+                local dragging = false
+                local function updateFromInput(inp)
+                    local alpha = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+                    local val = math.floor(minVal + ((maxVal - minVal) * alpha))
+                    fill.Size = UDim2.new(alpha, 0, 1, 0)
+                    lbl.Text = sname .. ": " .. tostring(val)
+                    if callback then callback(val) end
+                end
+
+                track.InputBegan:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                        dragging = true
+                        updateFromInput(inp)
+                    end
+                end)
+                track.InputEnded:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                        dragging = false
+                    end
+                end)
+                input.InputChanged:Connect(function(inp)
+                    if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                        updateFromInput(inp)
+                    end
+                end)
+            end
+
+            return Elements
+        end
+
+        return Sections
+    end
+
+    return Tabs
+end
+
+return Kavo
